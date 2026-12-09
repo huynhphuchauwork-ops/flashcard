@@ -1112,10 +1112,31 @@
 
                     <div class="flex items-center justify-between pt-1">
                         <p class="text-[11px] text-slate-400">Thông tin được lưu tại trình duyệt này.</p>
-                        <button type="button" onclick="saveSupabaseConfig()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white text-xs font-semibold transition">
-                            Lưu cấu hình
-                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="exportDeviceConfigJSON()" class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-semibold transition flex items-center gap-1.5" title="Tải file JSON cấu hình để nạp nhanh cho thiết bị khác">
+                                <i class="fa-solid fa-file-export"></i> Xuất file cấu hình
+                            </button>
+                            <button type="button" onclick="saveSupabaseConfig()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white text-xs font-semibold transition">
+                                Lưu cấu hình
+                            </button>
+                        </div>
                     </div>
+                </div>
+
+                <!-- Section 1B: Quick Import Config on Another Device -->
+                <div class="bg-primary-50/50 dark:bg-primary-950/20 p-4 rounded-2xl border border-primary-200/70 dark:border-primary-800/50 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-primary-700 dark:text-primary-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-mobile-screen-button"></i> Nạp nhanh cấu hình cho thiết bị khác
+                        </span>
+                        <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-file-import"></i> Chọn file .json
+                            <input type="file" id="import-config-json-input" accept=".json,application/json" class="hidden" onchange="importDeviceConfigJSON(event)">
+                        </label>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                        Chọn file cấu hình đã xuất từ thiết bị cũ để tự áp dụng Supabase URL, Anon Key và Gemini API Key ngay lập tức.
+                    </p>
                 </div>
 
                 <!-- Section 2A: Auth Form (When Logged Out) -->
@@ -1231,6 +1252,12 @@
                     <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">
                         Key được lưu cục bộ trong trình duyệt (<code class="font-mono text-slate-500 dark:text-slate-300">localStorage</code>) của bạn và gọi trực tiếp đến Gemini API (mặc định <code class="font-mono text-slate-500 dark:text-slate-300">gemini-3.5-flash-lite</code>, có tự động dự phòng model mới nếu 404). Lấy key miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-purple-600 dark:text-purple-400 font-semibold hover:underline">aistudio.google.com</a>.
                     </p>
+                    <div class="mt-2.5 flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <span class="text-[11px] text-slate-400">Hoặc đồng bộ cấu hình sang máy khác:</span>
+                        <button type="button" onclick="exportDeviceConfigJSON()" class="text-[11px] font-semibold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1">
+                            <i class="fa-solid fa-file-export"></i> Xuất file cấu hình (.json)
+                        </button>
+                    </div>
                 </div>
 
                 <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
@@ -1547,6 +1574,92 @@
             localStorage.setItem(LOCAL_STORAGE_SB_CFG_KEY, JSON.stringify({ url, key }));
             await initSupabaseClient(url, key, true);
             showToast("Đã lưu cấu hình Supabase!", "success");
+        };
+
+        window.exportDeviceConfigJSON = function () {
+            const url = document.getElementById('sb-url-input').value.trim() || state.supabaseUrl || getStoredSupabaseConfig().url || '';
+            const key = document.getElementById('sb-key-input').value.trim() || state.supabaseKey || getStoredSupabaseConfig().key || '';
+            const geminiApiKey = getGeminiApiKey();
+
+            if (!url && !key && !geminiApiKey) {
+                showToast("Chưa có cấu hình Supabase hoặc Gemini API Key nào để xuất!", "warning");
+                return;
+            }
+
+            const configPayload = {
+                app: "SmartFlash AI",
+                type: "device_config",
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                supabase: {
+                    url,
+                    anonKey: key
+                },
+                gemini: {
+                    apiKey: geminiApiKey
+                }
+            };
+
+            const blob = new Blob([JSON.stringify(configPayload, null, 2)], { type: "application/json" });
+            const downloadUrl = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.download = `smartflash-config-${new Date().toISOString().slice(0, 10)}.json`;
+            link.click();
+            URL.revokeObjectURL(downloadUrl);
+
+            showToast("Đã xuất file cấu hình thiết bị (.json). Hãy giữ file này an toàn!", "success");
+        };
+
+        window.importDeviceConfigJSON = async function (event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const sbUrl = (parsed?.supabase?.url ?? parsed?.supabaseUrl ?? "").trim();
+                    const sbKey = (parsed?.supabase?.anonKey ?? parsed?.supabaseAnonKey ?? parsed?.supabaseKey ?? "").trim();
+                    const geminiKey = (parsed?.gemini?.apiKey ?? parsed?.geminiApiKey ?? "").trim();
+
+                    if (!sbUrl && !sbKey && !geminiKey) {
+                        throw new Error("File không chứa thông tin cấu hình hợp lệ.");
+                    }
+
+                    let appliedParts = [];
+
+                    if (sbUrl || sbKey) {
+                        document.getElementById('sb-url-input').value = sbUrl;
+                        document.getElementById('sb-key-input').value = sbKey;
+                        if (sbUrl && sbKey) {
+                            localStorage.setItem(LOCAL_STORAGE_SB_CFG_KEY, JSON.stringify({ url: sbUrl, key: sbKey }));
+                            await initSupabaseClient(sbUrl, sbKey, true);
+                            appliedParts.push("Supabase");
+                        } else {
+                            showToast("File cấu hình thiếu Supabase URL hoặc Anon Key.", "warning");
+                        }
+                    }
+
+                    if (geminiKey) {
+                        localStorage.setItem(LOCAL_STORAGE_GEMINI_KEY, geminiKey);
+                        const keyInput = document.getElementById('gemini-api-key-input');
+                        if (keyInput) keyInput.value = geminiKey;
+                        updateGeminiKeyUI();
+                        appliedParts.push("Gemini API Key");
+                    }
+
+                    if (appliedParts.length > 0) {
+                        showToast(`Đã nạp cấu hình (${appliedParts.join(" + ")}) cho thiết bị này!`, "success");
+                    }
+                } catch (err) {
+                    console.error("Import config error:", err);
+                    showToast("File cấu hình không hợp lệ: " + (err.message || "Lỗi đọc JSON"), "error");
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
         };
 
         window.handleCloudAuth = async function (event, mode) {
