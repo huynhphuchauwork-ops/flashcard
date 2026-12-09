@@ -111,11 +111,18 @@
 
             <!-- Right Controls -->
             <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Gemini AI Config Button -->
+                <button onclick="openAiKeyModal()" id="ai-config-btn" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold transition flex items-center gap-2 border border-slate-200 dark:border-slate-700" title="Cấu hình Gemini API Key">
+                    <span id="ai-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <i class="fa-solid fa-wand-magic-sparkles text-purple-500"></i>
+                    <span id="ai-status-text" class="hidden lg:inline">Cấu hình AI</span>
+                </button>
+
                 <!-- Cloud Sync Status Button -->
                 <button onclick="openCloudModal()" id="cloud-status-btn" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold transition flex items-center gap-2 border border-slate-200 dark:border-slate-700" title="Cấu hình & Đồng bộ đám mây Supabase">
                     <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
                     <i id="cloud-status-icon" class="fa-solid fa-cloud"></i>
-                    <span id="cloud-status-text" class="hidden md:inline">Chưa kết nối</span>
+                    <span id="cloud-status-text" class="hidden md:inline">Đồng bộ Cloud</span>
                 </button>
 
                 <!-- Voice Accent Selector -->
@@ -373,7 +380,9 @@
                             <i class="fa-solid fa-arrow-left"></i> Thẻ trước
                         </button>
 
-                        <div class="hidden sm:flex items-center gap-3 text-xs text-slate-400">
+                        <div class="hidden sm:flex items-center gap-2.5 text-xs text-slate-400">
+                            <span><kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">1</kbd><kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded ml-0.5">2</kbd><kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded ml-0.5">3</kbd> Đánh giá</span>
+                            <span>•</span>
                             <span><kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">←</kbd> <kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">→</kbd> Chuyển thẻ</span>
                             <span>•</span>
                             <span><kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">R</kbd> Đọc âm</span>
@@ -471,17 +480,22 @@
 
                 <!-- Step 1: Word Input + AI Auto-fill Button -->
                 <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                        Từ vựng / Cụm từ tiếng Anh <span class="text-rose-500">*</span>
-                    </label>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Từ vựng / Cụm từ tiếng Anh <span class="text-rose-500">*</span>
+                        </label>
+                        <button type="button" onclick="openAiKeyModal()" class="text-[11px] font-semibold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1">
+                            <i class="fa-solid fa-key"></i> <span id="modal-ai-key-status">Cấu hình Gemini API Key</span>
+                        </button>
+                    </div>
                     <div class="flex flex-col sm:flex-row gap-2.5">
-                        <input type="text" id="input-word" required placeholder="VD: procrastinate, break the ice, resilient..." class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        <input type="text" id="input-word" required onkeydown="handleWordInputKeydown(event)" placeholder="VD: procrastinate, break the ice, resilient..." class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-primary-500">
                         <button type="button" id="ai-autofill-btn" onclick="autoFillWithAI()" class="ai-gradient-btn px-4 py-2.5 rounded-xl text-white font-semibold text-sm shadow-lg shadow-primary-500/25 hover:opacity-95 transition flex items-center justify-center gap-2 shrink-0">
                             <i class="fa-solid fa-sparkles"></i>
                             <span id="ai-btn-text">Tự động điền bằng AI</span>
                         </button>
                     </div>
-                    <p class="text-[11px] text-slate-400 mt-1.5">Nhập từ hoặc cụm từ tiếng Anh rồi bấm <strong>"Tự động điền bằng AI"</strong> để tự động lấy phiên âm IPA, nghĩa, cách dùng và ví dụ.</p>
+                    <p class="text-[11px] text-slate-400 mt-1.5">Nhập từ tiếng Anh rồi nhấn <strong>Enter</strong> hoặc bấm <strong>"Tự động điền bằng AI"</strong> để lấy phiên âm IPA, nghĩa, cách dùng và ví dụ.</p>
                 </div>
 
                 <!-- Row 2: IPA & Part of Speech & Deck -->
@@ -696,14 +710,70 @@
                         <button type="button" onclick="pullFromSupabase(true)" class="py-2.5 px-3.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold transition flex items-center justify-center gap-2 shadow-sm">
                             <i class="fa-solid fa-cloud-arrow-down"></i> Tải từ Cloud về máy
                         </button>
-                        <button type="button" onclick="pushToSupabase(true)" class="py-2.5 px-3.5 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white text-xs font-semibold transition flex items-center justify-center gap-2 shadow-sm">
-                            <i class="fa-solid fa-cloud-arrow-up"></i> Đẩy dữ liệu lên Cloud
+                        <button type="button" onclick="pushToSupabase(true)" class="py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center justify-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Đồng bộ ngay
                         </button>
                     </div>
 
                     <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
                         <button type="button" onclick="handleCloudLogout()" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-semibold transition flex items-center gap-1.5">
                             <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất tài khoản
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 5: GEMINI API KEY CONFIG ==================== -->
+    <div id="ai-key-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto">
+            <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/60 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                        <i class="fa-solid fa-key"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base leading-tight">Cấu hình Gemini API Key</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Dùng cho tính năng tự động điền từ vựng AI</p>
+                    </div>
+                </div>
+                <button onclick="closeAiKeyModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+                    <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Trạng thái API Key:</span>
+                    <span id="ai-modal-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Chưa có key</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                        Gemini API Key (Google AI Studio)
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="gemini-api-key-input" placeholder="AIzaSy..." class="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        <button type="button" onclick="toggleGeminiKeyVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs" title="Hiện / Ẩn API Key">
+                            <i id="gemini-key-eye" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">
+                        Key được lưu cục bộ trong trình duyệt (<code class="font-mono text-slate-500 dark:text-slate-300">localStorage</code>) của bạn và gọi trực tiếp đến <code class="font-mono text-slate-500 dark:text-slate-300">gemini-2.5-flash</code>. Lấy key miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-purple-600 dark:text-purple-400 font-semibold hover:underline">aistudio.google.com</a>.
+                    </p>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <button type="button" id="delete-ai-key-btn" onclick="deleteGeminiApiKey()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-semibold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-trash-can"></i> Xóa key
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeAiKeyModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">
+                            Đóng
+                        </button>
+                        <button type="button" onclick="saveGeminiApiKey()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold shadow-md shadow-purple-600/20 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-floppy-disk"></i> Lưu API Key
                         </button>
                     </div>
                 </div>
@@ -721,6 +791,11 @@
 
         const LOCAL_STORAGE_DATA_KEY = "smartflash_ai_data_v1";
         const LOCAL_STORAGE_SB_CFG_KEY = "smartflash_supabase_config_v1";
+        const LOCAL_STORAGE_GEMINI_KEY = "smartflash_gemini_api_key";
+
+        // Singleton cache cho Supabase client để tránh cảnh báo Multiple GoTrueClient instances
+        let singletonSupabaseClient = null;
+        let singletonSupabaseSignature = "";
 
         // ==================== SAMPLE B1 FLASHCARDS ====================
         const DEFAULT_DECKS = [
@@ -813,6 +888,20 @@
                 status: "new",
                 reviewedCount: 0,
                 createdAt: Date.now() - 10000
+            },
+            {
+                id: "sample-7",
+                word: "Accomplish",
+                ipa: "/əˈkɑːm.plɪʃ/",
+                pos: "verb",
+                deck: "Công việc & Sự nghiệp",
+                meaning: "Hoàn thành, đạt được (mục tiêu, nhiệm vụ)",
+                usage: "Thường đi kèm với các danh từ như goal, task, mission, objective (accomplish a goal/task).",
+                exampleEn: "We can accomplish much more if we work together as a team.",
+                exampleVi: "Chúng ta có thể đạt được nhiều thành quả hơn nếu làm việc cùng nhau theo nhóm.",
+                status: "new",
+                reviewedCount: 0,
+                createdAt: Date.now() - 5000
             }
         ];
 
@@ -847,7 +936,10 @@
             syncDecksFromCards();
             refreshAllUI();
 
-            // 2. Load Supabase config (Hardcoded defaults take precedence if set, otherwise localStorage)
+            // 2. Update Gemini API Key status UI
+            updateGeminiKeyUI();
+
+            // 3. Load Supabase config (Hardcoded defaults take precedence if set, otherwise localStorage)
             const savedCfg = getStoredSupabaseConfig();
             const url = DEFAULT_SUPABASE_URL.trim() || savedCfg.url || '';
             const key = DEFAULT_SUPABASE_ANON_KEY.trim() || savedCfg.key || '';
@@ -905,14 +997,44 @@
         }
 
         // ==================== SUPABASE CLIENT & SYNC LOGIC ====================
+        function getOrCreateSupabaseClient(url, key) {
+            const cleanUrl = (url || "").trim();
+            const cleanKey = (key || "").trim();
+            if (!cleanUrl || !cleanKey) return null;
+
+            const signature = `${cleanUrl}::${cleanKey}`;
+            if (singletonSupabaseClient && singletonSupabaseSignature === signature) {
+                return singletonSupabaseClient;
+            }
+
+            if (!window.supabase || !window.supabase.createClient) {
+                throw new Error("Không tải được thư viện Supabase JS.");
+            }
+
+            // Tạo storageKey riêng theo project ref để tránh đụng độ trên cùng domain
+            const projectRef = cleanUrl.replace(/^https?:\/\//, "").split(".")[0] || "default";
+            singletonSupabaseClient = window.supabase.createClient(cleanUrl, cleanKey, {
+                auth: {
+                    storageKey: `sb-${projectRef}-smartflash-auth`,
+                    persistSession: true,
+                    autoRefreshToken: true
+                }
+            });
+            singletonSupabaseSignature = signature;
+            return singletonSupabaseClient;
+        }
+
         async function initSupabaseClient(url, key, autoPullOnBoot = false) {
             try {
-                if (!window.supabase || !window.supabase.createClient) {
-                    throw new Error("Không tải được thư viện Supabase JS.");
+                const client = getOrCreateSupabaseClient(url, key);
+                if (!client) {
+                    updateCloudStatusUI('disconnected');
+                    return null;
                 }
-                state.supabaseUrl = url;
-                state.supabaseKey = key;
-                state.supabaseClient = window.supabase.createClient(url, key);
+
+                state.supabaseUrl = url.trim();
+                state.supabaseKey = key.trim();
+                state.supabaseClient = client;
 
                 const badge = document.getElementById('sb-config-badge');
                 badge.textContent = "Đã cấu hình";
@@ -935,10 +1057,12 @@
                     updateCloudAuthModalUI();
                     updateCloudStatusUI('disconnected');
                 }
+                return client;
             } catch (err) {
                 console.error("Supabase init error:", err);
                 updateCloudStatusUI('error');
                 showToast("Cấu hình Supabase không hợp lệ: " + (err.message || "Lỗi kết nối"), "error");
+                return null;
             }
         }
 
@@ -1180,8 +1304,10 @@
             if (status === 'synced') {
                 btn.className = "px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold transition flex items-center gap-2 border border-emerald-200 dark:border-emerald-800/60";
                 dot.className = "w-2 h-2 rounded-full bg-emerald-500";
-                icon.className = "fa-solid fa-cloud-check fa-cloud";
-                text.textContent = "Đã đồng bộ";
+                icon.className = "fa-solid fa-cloud";
+                const shortEmail = state.sbUser && state.sbUser.email ? state.sbUser.email.split('@')[0] : 'Đã đồng bộ';
+                text.textContent = shortEmail;
+                btn.title = state.sbUser && state.sbUser.email ? `Đã đồng bộ: ${state.sbUser.email}` : "Đã đồng bộ Cloud";
             } else if (status === 'saving') {
                 btn.className = "px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 text-xs font-semibold transition flex items-center gap-2 border border-amber-200 dark:border-amber-800/60";
                 dot.className = "w-2 h-2 rounded-full bg-amber-500 animate-ping";
@@ -1196,22 +1322,24 @@
                 btn.className = "px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold transition flex items-center gap-2 border border-slate-200 dark:border-slate-700";
                 dot.className = "w-2 h-2 rounded-full bg-slate-400";
                 icon.className = "fa-solid fa-cloud";
-                text.textContent = "Chưa kết nối";
+                text.textContent = "Đồng bộ Cloud";
+                btn.title = "Cấu hình & Đồng bộ đám mây Supabase";
             }
         }
 
         function updateCloudAuthModalUI() {
             const authSection = document.getElementById('cloud-auth-section');
             const profileSection = document.getElementById('cloud-profile-section');
+            const emailEl = document.getElementById('sb-user-email');
+            const lastSyncedEl = document.getElementById('sb-last-synced');
 
             if (state.sbUser) {
                 authSection.classList.add('hidden');
                 profileSection.classList.remove('hidden');
-                document.getElementById('sb-user-email').textContent = state.sbUser.email || state.sbUser.id;
-                if (state.lastSyncedAt) {
-                    const d = new Date(state.lastSyncedAt);
-                    document.getElementById('sb-last-synced').textContent = d.toLocaleTimeString('vi-VN') + ' ' + d.toLocaleDateString('vi-VN');
-                }
+                emailEl.textContent = state.sbUser.email || 'Đã đăng nhập';
+                lastSyncedEl.textContent = state.lastSyncedAt
+                    ? new Date(state.lastSyncedAt).toLocaleString('vi-VN')
+                    : 'Vừa kết nối';
             } else {
                 authSection.classList.remove('hidden');
                 profileSection.classList.add('hidden');
@@ -1219,7 +1347,10 @@
         }
 
         window.openCloudModal = function () {
+            if (state.supabaseUrl) document.getElementById('sb-url-input').value = state.supabaseUrl;
+            if (state.supabaseKey) document.getElementById('sb-key-input').value = state.supabaseKey;
             updateCloudAuthModalUI();
+
             const modal = document.getElementById('cloud-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1231,33 +1362,155 @@
             modal.classList.remove('flex');
         };
 
-        async function persistCardToStore(card) {
-            const idx = state.cards.findIndex(c => c.id === card.id);
-            if (idx >= 0) {
-                state.cards[idx] = card;
-            } else {
-                state.cards.unshift(card);
-            }
-            syncDecksFromCards();
-            refreshAllUI(true);
-            triggerAutoSync();
-        }
-
-        async function removeCardFromStore(cardId) {
-            state.cards = state.cards.filter(c => c.id !== cardId);
-            refreshAllUI();
-            triggerAutoSync();
-        }
-
+        // ==================== CARD STORE HELPERS ====================
         function syncDecksFromCards() {
+            if (!Array.isArray(state.decks) || state.decks.length === 0) {
+                state.decks = [...DEFAULT_DECKS];
+            }
             const deckSet = new Set(state.decks);
-            state.cards.forEach(c => {
-                if (c.deck) deckSet.add(c.deck);
+            state.cards.forEach(card => {
+                if (card.deck && typeof card.deck === 'string') {
+                    deckSet.add(card.deck.trim());
+                } else {
+                    card.deck = state.decks[0];
+                }
             });
             state.decks = Array.from(deckSet);
         }
 
-        // ==================== GEMINI API: AUTO-FILL VOCABULARY ====================
+        async function persistCardToStore(cardData) {
+            const idx = state.cards.findIndex(c => c.id === cardData.id);
+            if (idx >= 0) {
+                state.cards[idx] = cardData;
+            } else {
+                state.cards.unshift(cardData);
+            }
+
+            if (cardData.deck && !state.decks.includes(cardData.deck)) {
+                state.decks.push(cardData.deck);
+            }
+
+            syncDecksFromCards();
+            triggerAutoSync();
+            refreshAllUI(true);
+        }
+
+        async function removeCardFromStore(cardId) {
+            state.cards = state.cards.filter(c => c.id !== cardId);
+            triggerAutoSync();
+            refreshAllUI(true);
+        }
+
+        // ==================== GEMINI API KEY CONFIG & AUTO-FILL ====================
+        let pendingAutoFillAfterKeySave = false;
+
+        function getGeminiApiKey() {
+            try {
+                return (localStorage.getItem(LOCAL_STORAGE_GEMINI_KEY) || "").trim();
+            } catch (e) {
+                return "";
+            }
+        }
+
+        function updateGeminiKeyUI() {
+            const key = getGeminiApiKey();
+            const hasKey = Boolean(key);
+
+            const dot = document.getElementById('ai-status-dot');
+            const text = document.getElementById('ai-status-text');
+            const btn = document.getElementById('ai-config-btn');
+            const modalBadge = document.getElementById('ai-modal-badge');
+            const cardModalLink = document.getElementById('modal-ai-key-status');
+            const deleteBtn = document.getElementById('delete-ai-key-btn');
+
+            if (hasKey) {
+                const masked = key.length > 10 ? `${key.slice(0, 6)}...${key.slice(-4)}` : 'Đã lưu';
+                btn.className = "px-3 py-2 rounded-xl bg-purple-50 dark:bg-purple-950/50 hover:bg-purple-100 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-300 text-xs font-semibold transition flex items-center gap-2 border border-purple-200 dark:border-purple-800/60";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+                text.textContent = "AI Sẵn sàng";
+
+                modalBadge.textContent = `Đã lưu (${masked})`;
+                modalBadge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-mono";
+
+                if (cardModalLink) cardModalLink.textContent = `Đổi API Key (${masked})`;
+                if (deleteBtn) deleteBtn.classList.remove('hidden');
+            } else {
+                btn.className = "px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold transition flex items-center gap-2 border border-slate-200 dark:border-slate-700";
+                dot.className = "w-2 h-2 rounded-full bg-amber-400";
+                text.textContent = "Cấu hình AI";
+
+                modalBadge.textContent = "Chưa có API Key";
+                modalBadge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300";
+
+                if (cardModalLink) cardModalLink.textContent = "Nhập Gemini API Key";
+                if (deleteBtn) deleteBtn.classList.add('hidden');
+            }
+        }
+
+        window.openAiKeyModal = function (autoRunAfterSave = false) {
+            pendingAutoFillAfterKeySave = autoRunAfterSave;
+            const input = document.getElementById('gemini-api-key-input');
+            input.value = getGeminiApiKey();
+            input.type = 'password';
+            document.getElementById('gemini-key-eye').className = 'fa-solid fa-eye';
+            updateGeminiKeyUI();
+
+            const modal = document.getElementById('ai-key-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 80);
+        };
+
+        window.closeAiKeyModal = function () {
+            pendingAutoFillAfterKeySave = false;
+            const modal = document.getElementById('ai-key-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.toggleGeminiKeyVisibility = function () {
+            const input = document.getElementById('gemini-api-key-input');
+            const eye = document.getElementById('gemini-key-eye');
+            if (input.type === 'password') {
+                input.type = 'text';
+                eye.className = 'fa-solid fa-eye-slash';
+            } else {
+                input.type = 'password';
+                eye.className = 'fa-solid fa-eye';
+            }
+        };
+
+        window.saveGeminiApiKey = function () {
+            const val = document.getElementById('gemini-api-key-input').value.trim();
+            if (!val) {
+                showToast("Vui lòng dán Gemini API Key hợp lệ!", "warning");
+                return;
+            }
+            localStorage.setItem(LOCAL_STORAGE_GEMINI_KEY, val);
+            updateGeminiKeyUI();
+            const shouldAutoRun = pendingAutoFillAfterKeySave;
+            closeAiKeyModal();
+            showToast("Đã lưu Gemini API Key!", "success");
+
+            if (shouldAutoRun && document.getElementById('input-word').value.trim()) {
+                autoFillWithAI();
+            }
+        };
+
+        window.deleteGeminiApiKey = function () {
+            localStorage.removeItem(LOCAL_STORAGE_GEMINI_KEY);
+            document.getElementById('gemini-api-key-input').value = '';
+            updateGeminiKeyUI();
+            showToast("Đã xóa Gemini API Key khỏi trình duyệt.", "info");
+        };
+
+        window.handleWordInputKeydown = function (event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                autoFillWithAI();
+            }
+        };
+
         window.autoFillWithAI = async function () {
             const wordInput = document.getElementById('input-word');
             const word = wordInput.value.trim();
@@ -1267,21 +1520,33 @@
                 return;
             }
 
+            const apiKey = getGeminiApiKey();
+            if (!apiKey) {
+                showToast("Vui lòng nhập Gemini API Key để sử dụng tính năng AI!", "info");
+                openAiKeyModal(true);
+                return;
+            }
+
             const btn = document.getElementById('ai-autofill-btn');
             const btnText = document.getElementById('ai-btn-text');
-            const originalText = btnText.textContent;
+            const originalText = "Tự động điền bằng AI";
 
             btn.disabled = true;
             btn.classList.add('opacity-75', 'cursor-not-allowed');
             btnText.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Đang phân tích...`;
 
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-            const systemPrompt = `Bạn là một giáo viên tiếng Anh chuyên nghiệp và từ điển học thuật cho người Việt. 
-Khi người dùng cung cấp một từ hoặc cụm từ tiếng Anh, hãy phân tích chính xác và trả về dữ liệu JSON theo đúng cấu trúc yêu cầu bằng tiếng Việt tự nhiên, dễ hiểu.`;
+            const systemPrompt = `Bạn là một giáo viên tiếng Anh chuyên nghiệp và từ điển học thuật cho người Việt trình độ B1-B2.
+Khi người dùng cung cấp một từ hoặc cụm từ tiếng Anh, hãy phân tích chính xác và trả về dữ liệu JSON thuần túy (không bọc markdown) bằng tiếng Việt tự nhiên, dễ hiểu.`;
 
-            const userQuery = `Phân tích từ/cụm từ tiếng Anh sau: "${word}". Cung cấp phiên âm IPA chuẩn (theo giọng Mỹ), từ loại (noun, verb, adjective, adverb, idiom, phrasal verb...), nghĩa tiếng Việt chính xác và phổ biến nhất, cách dùng & các cụm từ thường đi kèm (collocations) giải thích ngắn gọn bằng tiếng Việt, và 1 câu ví dụ tiếng Anh tự nhiên kèm bản dịch tiếng Việt.`;
+            const userQuery = `Phân tích từ/cụm từ tiếng Anh sau: "${word}". Cung cấp:
+1. "ipa": Phiên âm IPA chuẩn giọng Mỹ có dấu gạch chéo (ví dụ: /əˈkɑːm.plɪʃ/).
+2. "pos": Từ loại tiếng Anh (noun, verb, adj, adv, phrasal verb, idiom...).
+3. "meaning": Nghĩa tiếng Việt ngắn gọn, chuẩn xác, phổ biến nhất.
+4. "usage": Cách dùng, ngữ cảnh và các cụm từ thường đi kèm (collocations) giải thích bằng tiếng Việt phù hợp trình độ B1 (1-2 câu).
+5. "exampleEn": Một câu ví dụ tiếng Anh thực tế, tự nhiên chứa từ/cụm từ này.
+6. "exampleVi": Bản dịch tiếng Việt của câu ví dụ.`;
 
             const payload = {
                 contents: [{ parts: [{ text: userQuery }] }],
@@ -1293,65 +1558,69 @@ Khi người dùng cung cấp một từ hoặc cụm từ tiếng Anh, hãy ph�
                     responseSchema: {
                         type: "OBJECT",
                         properties: {
-                            ipa: { type: "STRING", description: "Phiên âm IPA có dấu gạch chéo, ví dụ /ˈæk.ʃən/" },
-                            pos: { type: "STRING", description: "Từ loại tiếng Anh, ví dụ: noun, verb, adjective, idiom" },
-                            meaning: { type: "STRING", description: "Nghĩa tiếng Việt ngắn gọn, rõ ràng" },
-                            usage: { type: "STRING", description: "Giải thích cách dùng, ngữ cảnh và collocations bằng tiếng Việt (1-2 câu)" },
-                            exampleEn: { type: "STRING", description: "Một câu ví dụ tiếng Anh thực tế chứa từ này" },
-                            exampleVi: { type: "STRING", description: "Bản dịch tiếng Việt của câu ví dụ" }
+                            ipa: { type: "STRING" },
+                            pos: { type: "STRING" },
+                            meaning: { type: "STRING" },
+                            usage: { type: "STRING" },
+                            exampleEn: { type: "STRING" },
+                            exampleVi: { type: "STRING" }
                         },
                         required: ["ipa", "pos", "meaning", "usage", "exampleEn", "exampleVi"]
                     }
                 }
             };
 
-            // Exponential backoff fetch
-            let attempt = 0;
-            const maxRetries = 4;
-            let success = false;
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
 
-            while (attempt < maxRetries && !success) {
-                try {
-                    const response = await fetch(apiUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
+                const result = await response.json().catch(() => ({}));
 
-                    if (!response.ok) {
-                        throw new Error(`HTTP error ${response.status}`);
-                    }
-
-                    const result = await response.json();
-                    const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text;
-
-                    if (rawText) {
-                        const data = JSON.parse(rawText);
-                        document.getElementById('input-ipa').value = data.ipa || '';
-                        document.getElementById('input-pos').value = data.pos || '';
-                        document.getElementById('input-meaning').value = data.meaning || '';
-                        document.getElementById('input-usage').value = data.usage || '';
-                        document.getElementById('input-example-en').value = data.exampleEn || '';
-                        document.getElementById('input-example-vi').value = data.exampleVi || '';
-
-                        showToast("AI đã điền xong thông tin từ vựng!", "success");
-                        success = true;
+                if (!response.ok) {
+                    const apiErrMsg = result?.error?.message || `HTTP ${response.status}`;
+                    if (response.status === 400 || response.status === 403 || apiErrMsg.toLowerCase().includes('api key')) {
+                        showToast("Gemini API Key không hợp lệ hoặc bị từ chối. Vui lòng kiểm tra lại key!", "error", {
+                            label: "Đổi key",
+                            onClick: () => openAiKeyModal(true)
+                        });
+                    } else if (response.status === 429) {
+                        showToast("API Key đã vượt giới hạn lượt gọi (429). Vui lòng đợi vài chục giây hoặc đổi key khác.", "warning", {
+                            label: "Đổi key",
+                            onClick: () => openAiKeyModal(true)
+                        });
                     } else {
-                        throw new Error("Empty AI response");
+                        showToast("Lỗi Gemini API: " + apiErrMsg, "error");
                     }
-                } catch (err) {
-                    attempt++;
-                    if (attempt >= maxRetries) {
-                        showToast("Không thể kết nối AI lúc này. Bạn có thể tự nhập thủ công hoặc thử lại.", "error");
-                    } else {
-                        await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 500));
-                    }
+                    return;
                 }
-            }
 
-            btn.disabled = false;
-            btn.classList.remove('opacity-75', 'cursor-not-allowed');
-            btnText.textContent = originalText;
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                if (!rawText) {
+                    throw new Error("AI không trả về nội dung.");
+                }
+
+                const cleanedJson = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+                const data = JSON.parse(cleanedJson);
+
+                document.getElementById('input-ipa').value = data.ipa || '';
+                document.getElementById('input-pos').value = data.pos || '';
+                document.getElementById('input-meaning').value = data.meaning || '';
+                document.getElementById('input-usage').value = data.usage || '';
+                document.getElementById('input-example-en').value = data.exampleEn || '';
+                document.getElementById('input-example-vi').value = data.exampleVi || '';
+
+                showToast("AI đã điền xong thông tin từ vựng!", "success");
+            } catch (err) {
+                console.error("Gemini API error:", err);
+                showToast("Lỗi kết nối mạng hoặc phân tích dữ liệu AI: " + (err.message || "Vui lòng thử lại"), "error");
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-75', 'cursor-not-allowed');
+                btnText.textContent = originalText;
+            }
         };
 
         // ==================== TEXT TO SPEECH (WEB SPEECH API) ====================
@@ -1916,14 +2185,15 @@ Khi người dùng cung cấp một từ hoặc cụm từ tiếng Anh, hãy ph�
 
         function updateThemeIcon() {
             const icon = document.getElementById('theme-icon');
+            if (!icon) return;
             if (document.documentElement.classList.contains('dark')) {
-                icon.className = 'fa-solid fa-sun text-amber-400';
+                icon.className = 'fa-solid fa-sun';
             } else {
                 icon.className = 'fa-solid fa-moon';
             }
         }
 
-        function showToast(message, type = 'info') {
+        function showToast(message, type = 'info', action = null) {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
             const colors = {
@@ -1939,8 +2209,20 @@ Khi người dùng cung cấp một từ hoặc cụm từ tiếng Anh, hãy ph�
                 info: 'fa-circle-info'
             };
 
-            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2.5 transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
-            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHTML(message)}</span>`;
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2.5 transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto max-w-sm`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} shrink-0"></i><span class="flex-1">${escapeHTML(message)}</span>`;
+
+            if (action && action.label && typeof action.onClick === 'function') {
+                const actionBtn = document.createElement('button');
+                actionBtn.type = 'button';
+                actionBtn.className = "px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold shrink-0 transition";
+                actionBtn.textContent = action.label;
+                actionBtn.onclick = () => {
+                    action.onClick();
+                    toast.remove();
+                };
+                toast.appendChild(actionBtn);
+            }
 
             container.appendChild(toast);
             requestAnimationFrame(() => {
@@ -1950,7 +2232,7 @@ Khi người dùng cung cấp một từ hoặc cụm từ tiếng Anh, hãy ph�
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 3000);
+            }, action ? 5000 : 3000);
         }
 
         function escapeHTML(str) {
@@ -1969,6 +2251,8 @@ Khi người dùng cung cấp một từ hoặc cụm từ tiếng Anh, hãy ph�
             if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
             if (!document.getElementById('card-modal').classList.contains('hidden')) return;
             if (!document.getElementById('deck-modal').classList.contains('hidden')) return;
+            if (!document.getElementById('cloud-modal').classList.contains('hidden')) return;
+            if (!document.getElementById('ai-key-modal').classList.contains('hidden')) return;
             if (document.getElementById('view-study').classList.contains('hidden')) return;
 
             if (e.code === 'Space') {
@@ -1983,6 +2267,15 @@ Khi người dùng cung cấp một từ hoặc cụm từ tiếng Anh, hãy ph�
             } else if (e.key.toLowerCase() === 'r') {
                 e.preventDefault();
                 speakCurrentWord();
+            } else if (e.key === '1') {
+                e.preventDefault();
+                rateCurrentCard('hard');
+            } else if (e.key === '2') {
+                e.preventDefault();
+                rateCurrentCard('good');
+            } else if (e.key === '3') {
+                e.preventDefault();
+                rateCurrentCard('easy');
             }
         });
 
