@@ -286,7 +286,13 @@
                 <input type="hidden" id="edit-word-id" />
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1">Từ hoặc cụm từ tiếng Anh *</label>
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <label class="block text-xs font-semibold text-slate-300">Từ hoặc cụm từ tiếng Anh *</label>
+                        <button id="ai-autofill-btn" type="button" onclick="autoFillWordWithGemini()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-600/20 hover:bg-purple-600/35 text-purple-300 border border-purple-500/35 text-xs font-semibold transition cursor-pointer">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>AI Tự điền</span>
+                        </button>
+                    </div>
                     <input id="input-word" type="text" required placeholder="Ví dụ: come up with, resilient, deploy..." class="w-full px-3.5 py-2.5 rounded-xl bg-surface-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
                 </div>
 
@@ -857,7 +863,6 @@
                 }
 
                 state.supabase = supabaseFactory(url, anonKey);
-                updateConfigStatusUI('Supabase đã kết nối', 'success');
 
                 const { data, error } = await state.supabase
                     .from(table)
@@ -867,8 +872,11 @@
                 if (error) {
                     console.warn('Supabase fetch warning:', error.message);
                     updateConfigStatusUI('Supabase lỗi bảng', 'warning');
+                    showToast(`Lỗi đọc bảng Supabase: ${error.message}`, 'warning');
                     return;
                 }
+
+                updateConfigStatusUI('Supabase đã kết nối', 'success');
 
                 if (Array.isArray(data) && data.length > 0) {
                     const cloudWords = data
@@ -1609,6 +1617,105 @@
             state.words[idx].userSentence = state.lastSuggestedSentence;
             await syncWordToSupabase(state.words[idx]);
             showToast('Đã áp dụng câu gợi ý và lưu lại.', 'success');
+        }
+
+        async function autoFillWordWithGemini() {
+            const wordInput = document.getElementById('input-word');
+            const word = (wordInput ? wordInput.value : '').trim();
+            if (!word) {
+                showToast('Vui lòng nhập từ hoặc cụm từ tiếng Anh trước khi dùng AI tự điền.', 'warning');
+                if (wordInput) wordInput.focus();
+                return;
+            }
+
+            const apiKey = (state.geminiApiKey || '').trim();
+            if (!apiKey) {
+                showToast('Vui lòng nhập Gemini API Key trong nút "Cấu hình" trước.', 'warning');
+                openUnifiedConfigModal();
+                return;
+            }
+
+            const autoBtn = document.getElementById('ai-autofill-btn');
+            const originalHtml = autoBtn ? autoBtn.innerHTML : '';
+            if (autoBtn) {
+                autoBtn.disabled = true;
+                autoBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang điền...</span>';
+            }
+
+            try {
+                const systemPrompt = [
+                    'Bạn là trợ lý từ điển Anh-Việt thông minh cho người học tiếng Anh.',
+                    'Khi nhận một từ hoặc cụm từ tiếng Anh, hãy cung cấp thông tin chính xác, súc tích và hữu ích nhất.',
+                    'Trình độ "level" chỉ được chọn một trong các giá trị sau: "A1-A2", "B1-B2", "C1-C2", "IELTS/TOEIC".',
+                    'Luôn trả về JSON hợp lệ theo schema.'
+                ].join(' ');
+
+                const userPrompt = [
+                    `Từ/cụm từ tiếng Anh: "${word}"`,
+                    `Trình độ đang chọn trên thanh công cụ: "${state.targetLevel}"`,
+                    'Hãy điền:',
+                    '1. meaning: Nghĩa tiếng Việt phổ biến, dễ hiểu.',
+                    '2. ipa: Phiên âm IPA chuẩn (ví dụ: /rɪˈzɪl.i.ənt/).',
+                    '3. verbForms: Dạng V2 / V3-ed nếu là động từ hoặc cụm động từ; nếu không phải động từ thì ghi loại từ ngắn gọn (ví dụ: "— (tính từ)").',
+                    '4. level: Một trong các giá trị "A1-A2", "B1-B2", "C1-C2", "IELTS/TOEIC".',
+                    '5. example: Một câu ví dụ tiếng Anh tự nhiên sử dụng đúng từ/cụm từ này.'
+                ].join('\n');
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const payload = {
+                    contents: [{ parts: [{ text: userPrompt }] }],
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    },
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        responseSchema: {
+                            type: 'OBJECT',
+                            properties: {
+                                meaning: { type: 'STRING' },
+                                ipa: { type: 'STRING' },
+                                verbForms: { type: 'STRING' },
+                                level: { type: 'STRING' },
+                                example: { type: 'STRING' }
+                            },
+                            propertyOrdering: ['meaning', 'ipa', 'verbForms', 'level', 'example']
+                        }
+                    }
+                };
+
+                const result = await callGeminiWithRetry(apiUrl, payload);
+                const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJsonText) {
+                    throw new Error('Gemini AI không trả về dữ liệu từ vựng.');
+                }
+
+                const parsed = JSON.parse(rawJsonText);
+                const meaningEl = document.getElementById('input-meaning');
+                const ipaEl = document.getElementById('input-ipa');
+                const verbEl = document.getElementById('input-verb-forms');
+                const levelEl = document.getElementById('input-level');
+                const exampleEl = document.getElementById('input-example');
+
+                if (parsed.meaning && meaningEl) meaningEl.value = String(parsed.meaning).trim();
+                if (parsed.ipa && ipaEl) ipaEl.value = String(parsed.ipa).trim();
+                if (parsed.verbForms && verbEl) verbEl.value = String(parsed.verbForms).trim();
+                if (parsed.example && exampleEl) exampleEl.value = String(parsed.example).trim();
+
+                const validLevels = ['A1-A2', 'B1-B2', 'C1-C2', 'IELTS/TOEIC'];
+                if (parsed.level && validLevels.includes(parsed.level) && levelEl) {
+                    levelEl.value = parsed.level;
+                }
+
+                showToast(`AI đã tự động điền thông tin cho "${word}".`, 'success');
+            } catch (err) {
+                console.error('Gemini autofill error:', err);
+                showToast(err.message || 'Không thể tự động điền bằng AI.', 'error');
+            } finally {
+                if (autoBtn) {
+                    autoBtn.disabled = false;
+                    autoBtn.innerHTML = originalHtml;
+                }
+            }
         }
 
         async function callGeminiWithRetry(apiUrl, payload, maxRetries = 3) {
